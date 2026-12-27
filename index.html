@@ -633,10 +633,10 @@ const SC={};let sentP=null;
 function clientId(){let id=store.get("px-id",null);if(!id){id=crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36);store.set("px-id",id)}return id}
 async function rpc(fn,body){const hd={apikey:STATS_KEY,"Content-Type":"application/json"};if(!STATS_KEY.startsWith("sb_"))hd.Authorization="Bearer "+STATS_KEY;
   const r=await fetch(STATS_URL.replace(/\/+$/,"").replace(/\/rest\/v1$/,"")+"/rest/v1/rpc/"+fn,{method:"POST",headers:hd,body:JSON.stringify(body)});
-  if(!r.ok)throw new Error("stats "+r.status);const t=await r.text();return t?JSON.parse(t):null}
+  if(!r.ok){let m="";try{m=(await r.text()).slice(0,160)}catch(e){}throw new Error("HTTP "+r.status+" "+m)}const t=await r.text();return t?JSON.parse(t):null}
 function submitPlay(){if(!STATS_ON||TEST)return;const k="px-sent-"+S.session;if(store.get(k,false))return;
   const errs=S.duels.map(([a,b],j)=>Math.round(1000*Math.log10(S.guess[j]/(ITEMS[b].v/ITEMS[a].v)))/1000);
-  sentP=rpc("submit_play",{p_session:S.session,p_client:clientId(),p_total:Math.round(S.pts),p_errs:errs}).then(()=>{store.set(k,true);delete SC[S.session]}).catch(()=>{})}
+  sentP=rpc("submit_play",{p_session:S.session,p_client:clientId(),p_total:Math.round(S.pts),p_errs:errs}).then(()=>{store.set(k,true);store.set("px-senderr","");delete SC[S.session]}).catch(e=>{store.set("px-senderr",String(e&&e.message||e))})}
 async function getStats(sess){if(sentP)await sentP;const c=SC[sess];if(c&&Date.now()-c.t<30000)return c.d;const d=await rpc("round_stats",{p_session:sess});SC[sess]={t:Date.now(),d};return d}
 const smooth=a=>a.map((c,k)=>((a[k-2]||0)+2*(a[k-1]||0)+3*c+2*(a[k+1]||0)+(a[k+2]||0))/9);
 const expand=(pairs,len)=>{const a=new Array(len).fill(0);(pairs||[]).forEach(([b,c])=>{if(b>=0&&b<len)a[b]+=c});return a};
@@ -707,7 +707,7 @@ function curveHTML(){if(!STATS_ON||TEST)return`<div class="curve">${curveBody(sa
   return`<div class="curve" id="curvebox"><p>Loading how other players did…</p></div>`}
 function fillCurve(){const el=$("curvebox");if(!el)return;const sess=S.session;
   getStats(sess).then(d=>{if($("curvebox")!==el)return;
-    if(!d||d.n<STATS_MIN){el.innerHTML=`<p>You're one of the first ${STATS_MIN} players on this round${d&&d.n?` (${d.n} so far)`:""}. Come back later to see where you rank.</p>`;return}
+    if(!d||d.n<STATS_MIN){el.innerHTML=`<p>You're one of the first ${STATS_MIN} players on this round${d&&d.n?` (${d.n} so far)`:""}. Come back later to see where you rank.</p>${store.get("px-senderr","")?`<small>Your score could not be saved: ${esc(store.get("px-senderr",""))}</small>`:""}`;return}
     el.innerHTML=curveBody({n:d.n,hist:expand(d.totals,TB)})}).catch(()=>{if($("curvebox")===el)el.innerHTML="<p>Player stats are unavailable right now.</p>"})}
 function viewEnd(){if(S.mode==="est"){const sc=S.picks.filter(Boolean).length,[rn,rs]=rankOf(S.pts,sc===S.duels.length);
   const rows=S.duels.map(([a,b],k)=>`<div class="r"><i class="${S.picks[k]?"ok":"ko"}">${S.picks[k]?"✓":"✕"}</i><b>${cnt(ITEMS[b].v/ITEMS[a].v)} × ${esc(lower(ITEMS[a].n))}<small>= ${esc(lower(ITEMS[b].n))} · you said ${cnt(S.guess[k])}</small></b><em>${S.gains[k]?"+"+num(S.gains[k]):"0"}</em></div>`).join("");
@@ -734,7 +734,7 @@ function render(){$("streak").textContent=streakNow();
   if(!S.started&&S.i===0&&!S.revealed){d.innerHTML=`<div class="view">${viewHome()}</div>`;$("go").onclick=start2;return}
   if(S.i<S.duels.length){d.innerHTML=`<div class="view">${viewQ()}</div>`;wireQ();return}
   if(S.i>=S.duels.length&&S.bonus&&!S.bonusDone){d.innerHTML=`<div class="view">${viewBonus()}</div>`;wireBonus();return}
-  if(S.i>=S.duels.length){d.innerHTML=`<div class="view">${viewEnd()}</div>`;$("copy").onclick=copy;if($("prac"))$("prac").onclick=()=>testGo(freshPractice());tick();fillCurve();return}
+  if(S.i>=S.duels.length){d.innerHTML=`<div class="view">${viewEnd()}</div>`;$("copy").onclick=copy;if($("prac"))$("prac").onclick=()=>testGo(freshPractice());tick();if(STATS_ON&&!TEST&&S.picks.length===S.duels.length&&!store.get("px-sent-"+S.session,false))submitPlay();fillCurve();return}
   d.innerHTML=`<div class="view">${viewDuel()}</div>`;
   if(S.revealed){$("out").innerHTML=outHTML();$("out").classList.add("on");$("nx").onclick=next}
   else for(const k of [0,1])$("c"+k).onclick=()=>pick(k)}
