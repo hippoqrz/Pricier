@@ -224,7 +224,7 @@ footer{max-width:1120px;margin:0 auto;padding:10px 18px 40px;opacity:.8;font-siz
     <details><summary>What are the 15 traps?</summary><p>Time machine (old prices you have to adjust for inflation), Per second (huge numbers sliced into moments), It adds up (small prices, enormous quantities), Megaprojects (billions blur together), Pure hype (rarity and fame), Corporate money (buyouts and fines), Hidden price tags (things you never see the price of), Wait, that's free? (things you use for nothing that cost a fortune to run), Over budget (the first estimate is a decoy), By the kilo (ordinary things priced by weight), Oops (what one mistake cost), Prize money (prestige versus the size of the check), Not even real (things that only exist online), Living price tags (animals) and Just a logo (names and logos). The two things in a question never share a trap.</p></details>
     <details><summary>How does scoring work?</summary><p>You have 20 seconds per question; when time runs out, your answer locks where the slider is. Each question is worth up to 500 points: land exactly on the answer for all 500, and the further off you are, the fewer you get, down to zero when you are 30 times off. Within 3 times of the answer counts as a hit, and a hit earns up to 50 extra points for speed.</p></details>
     <details><summary>How do you adjust for inflation?</summary><p>We use the US consumer price index (CPI-U, November 2026). For prices older than 1913, when the index did not exist yet, we use published estimates. When you see "Paid $18,000 in 1962", the big number is what that money is worth today.</p></details>
-    <details><summary>When do new rounds open?</summary><p>One new round every day at midnight, Paris time, at the same moment for everyone in the world. Everyone gets the same five questions. Want more? Practice rounds are unlimited and don't count.</p></details>
+    <details><summary>When do new rounds open?</summary><p>One new round every day at midnight, Paris time, at the same moment for everyone in the world. Everyone gets the same five questions.</p></details>
     <details><summary>How are "per second" figures worked out?</summary><p>A company's yearly revenue divided evenly by the hours, minutes or seconds in the year. Euro figures are converted at about $1.10.</p></details>
   </div>
   <div class="again"><button class="btn light" id="play2">Play now →</button></div>
@@ -625,7 +625,8 @@ function qOut(){const [a,b]=S.duels[S.i],A=ITEMS[a],B=ITEMS[b],t=B.v/A.v,g=S.gue
     <div class="pts">+${num(p)} points${fs?` <small>incl. +${fs} for speed</small>`:""}</div>${qStats(t,g)}</div>
     <button class="btn" id="nx">${S.i<S.duels.length-1?"Next question":"See my score"} →</button>`}
 /* ===== Launch settings: fill these before going live ===== */
-const LEGAL={name:"[Your name]",email:"[your contact email]",host:"[Hosting company, address, phone]"};
+const DEV=/*DEV*/false;   /* true only in the preview copy: practice rounds and test bar */
+const LEGAL={name:"hippoqrz",email:"pricier.game@gmail.com",host:"Netlify, Inc., 101 2nd Street, Suite 575, San Francisco, CA 94105, USA"};
 const STATS_URL="https://pjzwdhxlmkbflgpxnrna.supabase.co",STATS_KEY="sb_publishable_-xeoTjtvLhJTUb7KU67uwQ_asbCa5jd";      /* Supabase project URL and anon public key: see the setup guide */
 const STATS_ON=!!(STATS_URL&&STATS_KEY),STATS_MIN=20;
 /* ===== player stats ===== */
@@ -715,7 +716,7 @@ function viewEnd(){if(S.mode==="est"){const sc=S.picks.filter(Boolean).length,[r
     <h1>${num(S.pts)}</h1><div class="kick">points · ${sc} of ${S.duels.length} within ×3</div>
     <div class="rk"><span class="star">${esc(rn)}</span><p>${esc(rs)}</p></div>
     ${curveHTML()}
-    <div class="acts"><button class="btn" id="copy">Share my score</button><button class="btn" id="prac" style="background:#fff;color:var(--ink)">Practice round</button><span id="copied"></span></div>
+    <div class="acts"><button class="btn" id="copy">Share my score</button>${DEV?`<button class="btn" id="prac" style="background:#fff;color:var(--ink)">Practice round</button>`:""}<span id="copied"></span></div>
     <div class="soft" id="next"></div></div>
     <div class="slot still" style="margin-top:62px"><div class="tag bigtag"><span class="cat">Pricier? · score tag</span><div class="rows">${rows}</div><div class="tot"><span>Total</span><span>${num(S.pts)}</span></div></div></div></div>`}
   return viewEndOld()}
@@ -725,7 +726,7 @@ function viewEndOld(){const sc=S.picks.filter(Boolean).length,[rn,rs]=rankOf(S.p
   return`<div class="endg"><div><div class="kick">No. ${S.no} · ${HALF[S.half]} round · ${esc(dateStr())}</div>
     <h1>${num(S.pts)}</h1><div class="kick">points · ${sc} of 5 right</div>
     <div class="rk"><span class="star">${esc(rn)}</span><p>${esc(rs)}</p></div>
-    <div class="acts"><button class="btn" id="copy">Share my score</button><button class="btn" id="prac" style="background:#fff;color:var(--ink)">Practice round</button><span id="copied"></span></div>
+    <div class="acts"><button class="btn" id="copy">Share my score</button>${DEV?`<button class="btn" id="prac" style="background:#fff;color:var(--ink)">Practice round</button>`:""}<span id="copied"></span></div>
     <div class="soft" id="next"></div></div>
     <div class="slot still" style="margin-top:62px"><div class="tag bigtag"><span class="cat">Pricier? · score tag</span><div class="rows">${rows}</div><div class="tot"><span>Total</span><span>${num(S.pts)}</span></div></div></div></div>`}
 
@@ -773,14 +774,14 @@ async function copy(){const sc=S.picks.filter(Boolean).length,[rn]=rankOf(S.pts,
   const url=SHARE_URL||"",full=url?txt+"\n"+url:txt;
   if(navigator.share){try{await navigator.share(url?{text:txt,url}:{text:txt});SFX.win();return}catch(e){if(e&&e.name==="AbortError")return}}
   try{await navigator.clipboard.writeText(full);$("copied").textContent="Copied! Paste it anywhere to share.";SFX.win()}catch(e){$("copied").textContent=full}}
-const SHARE_URL=""; /* set to the public address of the final site */
+const SHARE_URL="https://pricier.netlify.app"; /* set to the public address of the final site */
 
 function save(){if(!TEST)store.set("px-round7",S)}
 function seenAdd(d){try{const s=store.get("px-seen",[]).concat(d.flat()).slice(-120);store.set("px-seen",s)}catch(e){}}
 function freshPractice(){const seen=new Set(store.get("px-seen",[]));let best=1,bo=1e9;
   for(let k=0;k<60;k++){const s=1+Math.floor(Math.random()*1460),d=estFor(s);if(!d)continue;const o=d.flat().filter(i=>seen.has(i)).length;if(o<bo){bo=o;best=s}if(!o)break}return best}
 function testGo(sess){TEST=true;S=freshFor(Math.max(1,sess));seenAdd(S.duels);S.started=true;$("tbar").hidden=false;$("tno").textContent="#"+S.no;render();$("deck").scrollIntoView({behavior:"auto",block:"start"})}
-let taps=0,tapT;$("foot").onclick=()=>{taps++;clearTimeout(tapT);tapT=setTimeout(()=>taps=0,1500);if(taps>=5){taps=0;testGo(S.session)}};
+let taps=0,tapT;if(DEV)$("foot").onclick=()=>{taps++;clearTimeout(tapT);tapT=setTimeout(()=>taps=0,1500);if(taps>=5){taps=0;testGo(S.session)}};
 $("tprev").onclick=()=>testGo(S.session-1);$("tnext").onclick=()=>testGo(S.session+1);$("trep").onclick=()=>testGo(S.session);
 $("toff").onclick=()=>{TEST=false;$("tbar").hidden=true;boot({})};
 function fillLegal(){const s=(id,v)=>{const e=$(id);if(e)e.textContent=v};s("lg-name",LEGAL.name);s("lg-mail",LEGAL.email);s("lg-host",LEGAL.host)}
